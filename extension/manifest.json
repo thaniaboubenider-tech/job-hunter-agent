@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Job Hunter Agent Bridge",
+  "version": "1.0.0",
+  "description": "Collects job listings from your own signed-in browser session twice a day and sends them to your Job Hunter Agent dashboard.",
+  "permissions": ["alarms", "storage", "scripting", "activeTab"],
+  "host_permissions": [
+    "https://www.welcometothejungle.com/*",
+    "https://fr.indeed.com/*",
+    "https://www.hellowork.com/*",
+    "https://www.meteojob.com/*",
+    "https://fr.fashionjobs.com/*",
+    "https://*.vercel.app/*",
+    "http://localhost:3000/*"
+  ],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "Job Hunter Agent" }
+}
