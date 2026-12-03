@@ -1,6 +1,6 @@
 import type { RawJob } from './types';
 
-const TOKEN_URL = 'https://entreprise.francetravail.fr/connexion/oauth2/access_token?realm=%2Fpartenaire';
+const TOKEN_URL = 'https://authentification-partenaire.francetravail.io/connexion/oauth2/access_token?realm=%2Fpartenaire';
 const SEARCH_URL = 'https://api.francetravail.io/partenaire/offresdemploi/v2/offres/search';
 
 export const franceTravailConfigured = () => !!(process.env.FT_CLIENT_ID && process.env.FT_CLIENT_SECRET);
