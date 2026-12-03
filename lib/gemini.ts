@@ -2,11 +2,15 @@ import type { Job, Settings } from './types';
 import { sleep } from './util';
 
 export const geminiConfigured = () => !!process.env.GEMINI_API_KEY;
-const model = () => process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+// Fast model for grading many listings; stronger model for letters and CV reading.
+// Each list is tried in order: a model that is overloaded (503) or retired (404) falls through to the next.
+const list = (v: string | undefined, d: string[]) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : d);
+const GRADER = () => list(process.env.GEMINI_MODEL, ['gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest']);
+const WRITER = () => list(process.env.GEMINI_WRITER_MODEL, ['gemini-3.5-flash', 'gemini-flash-latest', 'gemini-3.1-flash-lite']);
 
 type Part = { text: string } | { inline_data: { mime_type: string; data: string } };
 
-async function generate(parts: Part[], opts: { schema?: object; temperature?: number } = {}): Promise<string> {
+async function generate(parts: Part[], opts: { schema?: object; temperature?: number; models?: string[] } = {}): Promise<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error('GEMINI_API_KEY is not set');
   const body = JSON.stringify({
@@ -16,19 +20,29 @@ async function generate(parts: Part[], opts: { schema?: object; temperature?: nu
       ...(opts.schema ? { responseMimeType: 'application/json', responseSchema: opts.schema } : {}),
     },
   });
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model()}:generateContent`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body,
-    });
-    if ((res.status === 429 || res.status >= 500) && attempt < 2) { await sleep(2000 * (attempt + 1)); continue; }
-    if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    const data = await res.json();
-    const text: string = (data.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('');
-    if (!text) throw new Error(`Gemini returned no text (${data.candidates?.[0]?.finishReason ?? 'unknown reason'})`);
-    return text;
+  const models = opts.models ?? GRADER();
+  let lastError = 'no model available';
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+        body,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const text: string = (data.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('');
+        if (text) return text;
+        lastError = `${model} returned no text (${data.candidates?.[0]?.finishReason ?? 'unknown reason'})`;
+        break;
+      }
+      lastError = `Gemini ${model} ${res.status}: ${(await res.text()).slice(0, 200)}`;
+      if (res.status === 404 || res.status === 503) break; // retired or overloaded → next model
+      if (res.status === 429 || res.status >= 500) { await sleep(1500 * (attempt + 1)); continue; }
+      throw new Error(lastError); // bad key / bad request: no point trying other models
+    }
   }
+  throw new Error(lastError);
 }
 
 /** Extract plain text from a PDF CV (Gemini reads PDFs natively). */
@@ -36,7 +50,7 @@ export async function extractPdfText(base64: string): Promise<string> {
   return generate([
     { inline_data: { mime_type: 'application/pdf', data: base64 } },
     { text: 'Transcribe this CV to plain text. Keep every section, date, job title, skill and language. Output only the text.' },
-  ], { temperature: 0 });
+  ], { temperature: 0, models: WRITER() });
 }
 
 function jobBlock(job: Job): string {
@@ -110,6 +124,7 @@ ${cvText.slice(0, 12000)}
 ${jobBlock(job)}`;
   const text = await generate([{ text: prompt }], {
     temperature: 0.6,
+    models: WRITER(),
     schema: {
       type: 'OBJECT',
       properties: {

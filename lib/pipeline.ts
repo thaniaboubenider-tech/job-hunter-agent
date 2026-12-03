@@ -71,7 +71,7 @@ export async function scorePending({ budgetMs = 45_000, max = 30 } = {}) {
       scored++;
     } catch (e) {
       const msg = errMsg(e);
-      if (!/429|quota/i.test(msg)) await store.saveJobs([{ ...job, scoreError: msg.slice(0, 300) }]);
+      if (!/429|503|quota|high demand|UNAVAILABLE/i.test(msg)) await store.saveJobs([{ ...job, scoreError: msg.slice(0, 300) }]);
     }
   });
   return { scored, remaining: pending.length - scored };

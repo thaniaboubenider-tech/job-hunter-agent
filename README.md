@@ -14,7 +14,7 @@ Twice-daily job search across **Welcome to the Jungle, Indeed, HelloWork, Fashio
 
 | What | Where | Env vars |
 |---|---|---|
-| Gemini | <https://aistudio.google.com/apikey> | `GEMINI_API_KEY`, optional `GEMINI_MODEL` (default `gemini-2.5-flash`; set any current model id) |
+| Gemini | <https://aistudio.google.com/apikey> | `GEMINI_API_KEY`; optional `GEMINI_MODEL` / `GEMINI_WRITER_MODEL` (comma-separated fallbacks) |
 | France Travail | <https://francetravail.io> → *Mes applications* → create an app → subscribe to **API Offres d'emploi v2** | `FT_CLIENT_ID`, `FT_CLIENT_SECRET` |
 | Gmail | Google Cloud Console → enable **Gmail API** → OAuth client of type **Desktop app**; add yourself as a test user on the consent screen. Then run `GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… npm run gmail:auth` and approve — it prints the refresh token. Scope is **gmail.send only** (cannot read your mail). | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_FROM` |
 | Database | Vercel → Storage → **Upstash for Redis** (free tier) — it injects the env vars for you | `UPSTASH_REDIS_REST_URL`/`_TOKEN` (or `KV_REST_API_URL`/`_TOKEN`) |
