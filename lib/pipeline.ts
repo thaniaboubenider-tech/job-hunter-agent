@@ -66,7 +66,12 @@ export async function scorePending({ budgetMs = 45_000, max = 30 } = {}) {
   await mapLimit(batch, 3, async (job) => {
     if (Date.now() > deadline) return;
     try {
-      const g = await gradeJob(cv.text, job);
+      // Never let a slow/overloaded Gemini call run past the budget (the function would time out).
+      const left = deadline - Date.now();
+      const g = await Promise.race([
+        gradeJob(cv.text, job),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('503 budget exceeded')), Math.max(left, 1_000))),
+      ]);
       await store.saveJobs([{ ...job, score: g.score, scoreReason: g.reason, strengths: g.strengths, gaps: g.gaps, scoredAt: new Date().toISOString() }]);
       scored++;
     } catch (e) {

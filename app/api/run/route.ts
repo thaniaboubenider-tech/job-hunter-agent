@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { runFranceTravail, scorePending } from '@/lib/pipeline';
 import { errMsg } from '@/lib/util';
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 export async function POST() {
   try {

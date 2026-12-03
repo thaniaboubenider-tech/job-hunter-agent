@@ -3,7 +3,7 @@ import { getStore } from '@/lib/store';
 import { ingest, isSource, scorePending } from '@/lib/pipeline';
 import { bearerOk, errMsg } from '@/lib/util';
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 /** Extension reads the search settings from here. */
 export async function GET(req: Request) {

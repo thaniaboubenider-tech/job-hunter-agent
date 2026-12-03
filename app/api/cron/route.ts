@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { runFranceTravail, scorePending } from '@/lib/pipeline';
 import { bearerOk, errMsg } from '@/lib/util';
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 export const dynamic = 'force-dynamic';
 
 /** Called by Vercel Cron twice a day (see vercel.json). */

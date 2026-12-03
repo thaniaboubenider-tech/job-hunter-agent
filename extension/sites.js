@@ -3,8 +3,8 @@ export const SITES = {
   wttj:        { label: 'Welcome to the Jungle', search: 'https://www.welcometothejungle.com/fr/jobs?query={q}&refinementList%5Boffices.country_code%5D%5B%5D=FR&sortBy=mostRecent' },
   indeed:      { label: 'Indeed',      search: 'https://fr.indeed.com/jobs?q={q}&l={l}&fromage=3&sort=date' },
   hellowork:   { label: 'HelloWork',   search: 'https://www.hellowork.com/fr-fr/emploi/recherche.html?k={q}&l={l}&st=date' },
-  meteojob:    { label: 'Meteojob',    search: 'https://www.meteojob.com/jobsearch/offers?what={q}&where={l}&sorting=DATE' },
-  fashionjobs: { label: 'FashionJobs', search: 'https://fr.fashionjobs.com/emploi/?q={q}' },
+  meteojob:    { label: 'Meteojob',    search: 'https://www.meteojob.com/jobs?what={q}&where={l}&sorting=DATE' },
+  fashionjobs: { label: 'FashionJobs', search: 'https://fr.fashionjobs.com/s/?keyword={q}' },
   // {ft} = France Travail location filter (département code, e.g. 75D), empty when unknown.
   francetravail: { label: 'France Travail', search: 'https://candidat.francetravail.fr/offres/recherche?motsCles={q}{ft}&offresPartenaires=true&tri=1' },
 };
@@ -44,8 +44,8 @@ export async function extractJobs(site) {
     wttj: /\/companies\/[^/]+\/jobs\/[^/?#]+/,
     indeed: /[?&]jk=|\/viewjob/,
     hellowork: /\/emplois\/\d+\.html/,
-    meteojob: /offre-d-emploi|\/offres?\/\d+/i,
-    fashionjobs: /\/emploi\/[^/?#]+,\d+\.html/i,
+    meteojob: /\/jobs\/\d+|offre-d-emploi|\/offres?\/\d+/i,
+    fashionjobs: /\/emploi\/[^?#]+,\d+\.html/i,
     francetravail: /\/offres\/recherche\/detail\/[A-Z0-9]+/i,
   }[site];
   if (!LINK) return { blocked: false, jobs: [] };
