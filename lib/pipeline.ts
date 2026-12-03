@@ -87,10 +87,8 @@ export async function resetScores() {
 export async function runFranceTravail(trigger: RunLog['trigger']) {
   const store = getStore();
   const at = new Date().toISOString();
-  if (!franceTravailConfigured()) {
-    await store.addRun({ at, source: 'francetravail', trigger, found: 0, added: 0, error: 'FT_CLIENT_ID / FT_CLIENT_SECRET not set' });
-    return { found: 0, added: 0 };
-  }
+  // Optional: France Travail is normally collected by the Chrome extension from francetravail.fr.
+  if (!franceTravailConfigured()) return { found: 0, added: 0, skipped: 'API not configured' };
   const settings = await store.getSettings();
   if (!settings.keywords.length) {
     await store.addRun({ at, source: 'francetravail', trigger, found: 0, added: 0, error: 'No search keywords configured' });

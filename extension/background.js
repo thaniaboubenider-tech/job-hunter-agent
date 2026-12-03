@@ -1,9 +1,9 @@
-import { SITES, extractJobs, siteFromHost } from './sites.js';
+import { SITES, extractJobs, ftLocation, siteFromHost } from './sites.js';
 
 const DEFAULTS = {
   backendUrl: '', ingestToken: '',
   morning: '08:00', evening: '18:00',
-  enabled: { wttj: true, indeed: true, hellowork: true, meteojob: true, fashionjobs: true },
+  enabled: {},
   maxKeywords: 3,
 };
 const getCfg = async () => ({ ...DEFAULTS, ...(await chrome.storage.local.get(Object.keys(DEFAULTS))) });
@@ -79,10 +79,10 @@ async function runAll(trigger) {
     if (!keywords?.length) throw new Error('No keywords set in the dashboard.');
     const loc = locations?.[0] ?? '';
     for (const [site, def] of Object.entries(SITES)) {
-      if (!cfg.enabled[site]) continue;
+      if (cfg.enabled[site] === false) continue;
       const jobs = []; let blocked = false; let error;
       for (const kw of keywords.slice(0, cfg.maxKeywords)) {
-        const url = def.search.replace('{q}', encodeURIComponent(kw)).replace('{l}', encodeURIComponent(loc));
+        const url = def.search.replace('{q}', encodeURIComponent(kw)).replace('{l}', encodeURIComponent(loc)).replace('{ft}', ftLocation(loc));
         try {
           const r = await collectPage(site, url);
           if (r.blocked) { blocked = true; break; } // don't push past a challenge page

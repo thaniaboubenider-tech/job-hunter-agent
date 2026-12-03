@@ -5,7 +5,16 @@ export const SITES = {
   hellowork:   { label: 'HelloWork',   search: 'https://www.hellowork.com/fr-fr/emploi/recherche.html?k={q}&l={l}&st=date' },
   meteojob:    { label: 'Meteojob',    search: 'https://www.meteojob.com/jobsearch/offers?what={q}&where={l}&sorting=DATE' },
   fashionjobs: { label: 'FashionJobs', search: 'https://fr.fashionjobs.com/emploi/?q={q}' },
+  // {ft} = France Travail location filter (département code, e.g. 75D), empty when unknown.
+  francetravail: { label: 'France Travail', search: 'https://candidat.francetravail.fr/offres/recherche?motsCles={q}{ft}&offresPartenaires=true&tri=1' },
 };
+
+/** France Travail's search filters by département; map common inputs to its "lieux" code. */
+export function ftLocation(loc) {
+  const l = (loc || '').trim();
+  const dep = /^(\d{2}|2[AB]|97\d)$/i.test(l) ? l.toUpperCase() : /^paris$/i.test(l) ? '75' : null;
+  return dep ? `&lieux=${dep}D` : '';
+}
 
 export function siteFromHost(host) {
   if (host.includes('welcometothejungle')) return 'wttj';
@@ -13,6 +22,7 @@ export function siteFromHost(host) {
   if (host.includes('hellowork')) return 'hellowork';
   if (host.includes('meteojob')) return 'meteojob';
   if (host.includes('fashionjobs')) return 'fashionjobs';
+  if (host.includes('francetravail.fr')) return 'francetravail';
   return null;
 }
 
@@ -36,6 +46,7 @@ export async function extractJobs(site) {
     hellowork: /\/emplois\/\d+\.html/,
     meteojob: /offre-d-emploi|\/offres?\/\d+/i,
     fashionjobs: /\/emploi\/[^/?#]+,\d+\.html/i,
+    francetravail: /\/offres\/recherche\/detail\/[A-Z0-9]+/i,
   }[site];
   if (!LINK) return { blocked: false, jobs: [] };
 
@@ -66,7 +77,18 @@ export async function extractJobs(site) {
       company = txt(card.querySelector('[data-testid="company-name"]')) || undefined;
       location = txt(card.querySelector('[data-testid="text-location"]')) || undefined;
     }
-    company = company || lines.find((l) => !PLACE.test(l) && !CONTRACT.test(l) && !/€|il y a|ago|nouveau|new|sponsoris/i.test(l));
+    if (site === 'francetravail') {
+      // Card text: "Title / COMPANY - 75 - PARIS / snippet / CDI - Temps plein / Publié …"
+      const raw = (card.innerText || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      title = raw[0] || title;
+      const parts = (raw[1] || '').split(/\s+-\s+/).filter(Boolean);
+      const isDep = (p) => /^(\d{2,3}|2[AB])$/i.test(p);
+      if (parts.length && !isDep(parts[0])) { company = parts[0]; parts.shift(); }
+      location = parts.join(' - ') || undefined;
+      company = company || '—'; // no company shown on the listing; don't guess from the snippet
+    }
+    if (company === '—') company = undefined;
+    else company = company || lines.find((l) => !PLACE.test(l) && !CONTRACT.test(l) && !/€|il y a|ago|nouveau|new|sponsoris/i.test(l));
     location = location || lines.find((l) => PLACE.test(l));
     const contract = (lines.join(' ').match(CONTRACT) || [])[0];
     const salary = lines.find((l) => /€|k€|EUR/i.test(l));

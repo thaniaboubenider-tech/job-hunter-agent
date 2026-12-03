@@ -20,7 +20,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (!bearerOk(req, process.env.INGEST_TOKEN)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const body = await req.json().catch(() => null);
-  if (!body || !isSource(body.source) || body.source === 'francetravail' || !Array.isArray(body.jobs)) {
+  if (!body || !isSource(body.source) || !Array.isArray(body.jobs)) {
     return NextResponse.json({ error: 'Expected { source, jobs[] }' }, { status: 400 });
   }
   try {

@@ -1,6 +1,6 @@
 # Job Hunter Agent — for Thania Boubenider
 
-Twice-daily job search across **Welcome to the Jungle, Indeed, HelloWork, FashionJobs, Meteojob** (via a Chrome extension running in your own signed-in browser) and **France Travail** (official *Offres d'emploi v2* API, OAuth2). Every listing is graded **1–10 against your CV with Gemini**. For any job you pick, Gemini drafts a **tailored cover letter + CV suggestions**; nothing is emailed until you press **Approve & send via Gmail** and confirm.
+Twice-daily job search across **Welcome to the Jungle, Indeed, HelloWork, FashionJobs, Meteojob and France Travail** (francetravail.fr), collected by a Chrome extension running in your own signed-in browser. The official France Travail *Offres d'emploi* API is supported too, but optional: it's no longer in francetravail.io's self-service catalogue. Every listing is graded **1–10 against your CV with Gemini**. For any job you pick, Gemini drafts a **tailored cover letter + CV suggestions**; nothing is emailed until you press **Approve & send via Gmail** and confirm.
 
 ```
  Chrome extension (your session) ──► /api/ingest ─┐
@@ -15,7 +15,7 @@ Twice-daily job search across **Welcome to the Jungle, Indeed, HelloWork, Fashio
 | What | Where | Env vars |
 |---|---|---|
 | Gemini | <https://aistudio.google.com/apikey> | `GEMINI_API_KEY`; optional `GEMINI_MODEL` / `GEMINI_WRITER_MODEL` (comma-separated fallbacks) |
-| France Travail | <https://francetravail.io> → *Mes applications* → create an app → subscribe to **API Offres d'emploi v2** | `FT_CLIENT_ID`, `FT_CLIENT_SECRET` |
+| France Travail API (optional) | Only if France Travail grants your francetravail.io application access to *Offres d'emploi*. Otherwise the extension collects francetravail.fr listings. | `FT_CLIENT_ID`, `FT_CLIENT_SECRET` |
 | Gmail | Google Cloud Console → enable **Gmail API** → OAuth client of type **Desktop app**; add yourself as a test user on the consent screen. Then run `GOOGLE_CLIENT_ID=… GOOGLE_CLIENT_SECRET=… npm run gmail:auth` and approve — it prints the refresh token. Scope is **gmail.send only** (cannot read your mail). | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_FROM` |
 | Database | Vercel → Storage → **Upstash for Redis** (free tier) — it injects the env vars for you | `UPSTASH_REDIS_REST_URL`/`_TOKEN` (or `KV_REST_API_URL`/`_TOKEN`) |
 | Secrets you invent | `openssl rand -hex 24` for each | `DASHBOARD_PASSWORD`, `SESSION_SECRET`, `INGEST_TOKEN`, `CRON_SECRET` |
@@ -51,6 +51,8 @@ Then on vercel.com → **Add New Project** → import the repo → add the env v
 **How it collects:** it opens each site's search page for your keywords in a background tab, waits like a person would, scrolls, reads the listing cards that are rendered for you, closes the tab, and posts them to your dashboard. It waits 6–14 s between pages and caps at 3 keywords × 5 sites per run.
 **What it won't do:** it doesn't solve CAPTCHAs or bypass bot checks. If a site shows a verification page, that site is skipped and the popup tells you; complete the check yourself, then use **Capture this page** on any results page to grab its listings manually.
 Personal, low-volume use from your own account is the intent; automated collection may still be against a site's terms, so keep the volume modest.
+
+France Travail's site filters by département: locations like `Paris`, `75` or `92` narrow its results; other city names search all of France (Gemini still weighs location when grading).
 
 If a site changes its URLs or markup, edit the search templates and link patterns in [`extension/sites.js`](extension/sites.js).
 
