@@ -3,7 +3,7 @@ import { getStore } from '@/lib/store';
 import { parseCv } from '@/lib/cv';
 import { errMsg } from '@/lib/util';
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function POST(req: Request) {
   const form = await req.formData().catch(() => null);

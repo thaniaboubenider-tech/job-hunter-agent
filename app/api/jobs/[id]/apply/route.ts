@@ -3,7 +3,7 @@ import { getStore } from '@/lib/store';
 import { draftApplication } from '@/lib/gemini';
 import { errMsg } from '@/lib/util';
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 /** Generate a tailored cover letter + CV suggestions (draft only — nothing is sent). */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {

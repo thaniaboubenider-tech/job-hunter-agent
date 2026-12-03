@@ -103,7 +103,7 @@ export default function JobModal({ job, cv, gmail, onClose, onChange, notify }: 
           <h3>Application</h3>
           {!cv ? <p className="muted">Upload your CV to generate a tailored application.</p> : !app ? (
             <button className="btn primary" disabled={!!busy} onClick={generate}>
-              {busy === 'gen' ? <><span className="spin" /> Writing with Gemini…</> : '✦ Generate cover letter & CV tips'}
+              {busy === 'gen' ? <><span className="spin" /> Writing with Gemini — up to a minute…</> : '✦ Generate cover letter & CV tips'}
             </button>
           ) : (
             <div className="stack" style={{ display: 'grid', gap: 12 }}>
