@@ -6,6 +6,12 @@ const PUBLIC = ['/login', '/api/login', '/api/ingest', '/api/cron'];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // DASHBOARD_PUBLIC=true: the owner chose to open the whole dashboard to anyone with the link.
+  if (process.env.DASHBOARD_PUBLIC === 'true') {
+    if (pathname === '/login') return NextResponse.redirect(new URL('/', req.url));
+    return NextResponse.next();
+  }
+
   if (PUBLIC.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return NextResponse.next();
 
   const expected = await sessionToken();
