@@ -8,8 +8,12 @@ export const maxDuration = 60;
 /** Extension reads the search settings from here. */
 export async function GET(req: Request) {
   if (!bearerOk(req, process.env.INGEST_TOKEN)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const s = await getStore().getSettings();
-  return NextResponse.json({ keywords: s.keywords, locations: s.locations });
+  try {
+    const s = await getStore().getSettings();
+    return NextResponse.json({ keywords: s.keywords, locations: s.locations });
+  } catch (e) {
+    return NextResponse.json({ error: errMsg(e) }, { status: 500 });
+  }
 }
 
 /** Extension posts listings extracted from the user's signed-in browser session. */
